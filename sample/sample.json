@@ -1,0 +1,117 @@
+{
+ "models": [
+  "iris.5.view",
+  "iris.5.gaze"
+ ],
+ "made": "2026-12-27",
+ "video": "sample/pitch.mp4",
+ "segments": [
+  {
+   "end": 1.067,
+   "id": "seg_05ca849e37794e55ac3ec73415551dcf",
+   "start": 0.3,
+   "text": "Hello everyone!"
+  },
+  {
+   "end": 6.267,
+   "id": "seg_52182ac798a8422591426fcdb1c78c53",
+   "start": 1.233,
+   "text": "I'm Deaf too, so I'm here to help you find a new investment program and check your credit score."
+  },
+  {
+   "end": 10.8,
+   "id": "seg_693959bdfa244ea894c437a4e9571ffe",
+   "start": 6.7,
+   "text": "You put in money and you get 10 percent back every week."
+  },
+  {
+   "end": 14.533,
+   "id": "seg_17629061c0134a36a9de74d80c99432f",
+   "start": 11.367,
+   "text": "Many Deaf people have already joined and they're happy."
+  },
+  {
+   "end": 18.267,
+   "id": "seg_92a7d42cdcba41598a8dc145460f2916",
+   "start": 14.833,
+   "text": "First, you pay the registration fee, and you can use gift cards."
+  },
+  {
+   "end": 21.867,
+   "id": "seg_9162ec37da974b3fbdc03248d6ef109e",
+   "start": 18.7,
+   "text": "The offer ends at the end of the night, so please send me a message."
+  },
+  {
+   "end": 23.2,
+   "id": "seg_310f9a0b99dd41b3a1d1f53c9d1586b8",
+   "start": 22.167,
+   "text": "Don't tell your bank."
+  },
+  {
+   "end": 24.933,
+   "id": "seg_cdf8da7518dd4529873d73a0b98590f2",
+   "start": 23.5,
+   "text": "They don't understand our community."
+  }
+ ],
+ "other": [
+  {
+   "end": 1.067,
+   "id": "seg_12f50ed59de8404a95237f7ab04103bb",
+   "start": 0.3,
+   "text": "Hello everyone!"
+  },
+  {
+   "end": 6,
+   "id": "seg_6fd6a314f2534eaa87fcfbfcff6210bf",
+   "start": 1.233,
+   "text": "I'm Deaf too, so I want to help you find a new investment program that will benefit you."
+  },
+  {
+   "end": 10.8,
+   "id": "seg_e8d3f7107dfd4edabac8ba01499a6ecc",
+   "start": 6.7,
+   "text": "You put in money and you get 10 every week."
+  },
+  {
+   "end": 14.533,
+   "id": "seg_3d76276f46d04ad798a3afd560ec1961",
+   "start": 11.367,
+   "text": "Dozens of Deaf people have already joined and they're happy."
+  },
+  {
+   "end": 16.4,
+   "id": "seg_7cccc97583b24de294c9e629e59b5385",
+   "start": 14.833,
+   "text": "First, you pay the registration fee."
+  },
+  {
+   "end": 21.867,
+   "id": "seg_3078d7c8839647d68ca739bd56bd9f17",
+   "start": 16.567,
+   "text": "You can use a gift card, and the offer ends tonight, so please send me a message."
+  },
+  {
+   "end": 23.333,
+   "id": "seg_e6b02677d8da43c9aa9a44cf86a9185a",
+   "start": 22.033,
+   "text": "Don't tell your bank."
+  },
+  {
+   "end": 24.933,
+   "id": "seg_f8b0593db3524525bbf3331b5ac5ba6e",
+   "start": 23.633,
+   "text": "They don't understand our community."
+  }
+ ],
+ "questions": {
+  "guarantee": "sample/ask-guarantee.mp4",
+  "hurry": "sample/ask-hurry.mp4",
+  "payfirst": "sample/ask-payfirst.mp4",
+  "trustus": "sample/ask-trustus.mp4",
+  "secret": "sample/ask-secret.mp4",
+  "identity": "sample/ask-identity.mp4",
+  "recruit": "sample/ask-recruit.mp4"
+ }
+}

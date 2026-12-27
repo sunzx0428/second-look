@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Second Look</title>
+<meta name="description" content="Someone sent you an ASL video about money. Check it before you pay.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="name">Second Look</p>
+  <h1>Got an ASL video about money? Check it before you pay.</h1>
+  <div class="start">
+    <label class="btn main" for="file">Choose a video</label>
+    <input type="file" id="file" accept="video/*">
+    <button class="btn" id="sample" type="button">See the sample</button>
+  </div>
+  <p class="consent">Only use a video you are allowed to share. It goes to Sign-Speak to be read, and our copy there is deleted after the check.</p>
+  <form id="keyform" hidden>
+    <label for="key">To check your own video, paste a Sign-Speak publishable key</label>
+    <div><input id="key" autocomplete="off" spellcheck="false" placeholder="s8k_pk_..."><button class="btn">Use key</button></div>
+    <p>It stays in this browser tab only.</p>
+  </form>
+</header>
+
+<div id="status" role="status" aria-live="polite" hidden><span id="statustext"></span><button class="btn" id="cancel" type="button">Stop</button></div>
+<p id="error" role="alert" hidden></p>
+
+<main id="result" hidden>
+  <p id="note"></p>
+  <section class="top">
+    <div class="watch">
+      <video id="video" controls playsinline hidden></video>
+      <div id="track" role="group" aria-label="Where the warning signs are in the video"></div>
+    </div>
+    <div class="verdict">
+      <h2 id="headline" tabindex="-1"></h2>
+      <p id="sub"></p>
+      <ol id="found"></ol>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the video says</h2>
+    <p>AI reads the video twice and can still be wrong. You know ASL best: fix any line, and the check runs again.</p>
+    <ol id="lines"></ol>
+  </section>
+
+  <section id="asksec">
+    <h2>Ask before you pay</h2>
+    <p>Send these questions to the person. A real seller can answer them.</p>
+    <ul id="asks"></ul>
+    <button class="btn main" id="copy" type="button">Copy the questions</button>
+  </section>
+
+  <section class="help">
+    <h2>Need a person to help?</h2>
+    <p>In the United States you can <a href="https://www.investor.gov/" rel="noopener">look up a seller on Investor.gov</a> or <a href="https://reportfraud.ftc.gov/" rel="noopener">report a problem to the FTC</a>. If you already paid, contact your bank right away.</p>
+    <p>Second Look finds warning signs in words. It cannot tell you if an offer is a scam or if it is safe. It is not linked to these agencies.</p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
