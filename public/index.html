@@ -16,7 +16,7 @@
     <input type="file" id="file" accept="video/*">
     <button class="btn" id="sample" type="button">See the sample</button>
   </div>
-  <p class="consent">Only use a video you are allowed to share. It goes to Sign-Speak to be read, and our copy there is deleted after the check.</p>
+  <p class="consent">Only use a video you are allowed to share. It goes to Sign-Speak to be read. We ask them to delete it when the check ends, so keep this page open until then. They may hold a deleted file for up to 14 days.</p>
   <form id="keyform" hidden>
     <label for="key">To check your own video, paste a Sign-Speak publishable key</label>
     <div><input id="key" autocomplete="off" spellcheck="false" placeholder="s8k_pk_..."><button class="btn">Use key</button></div>
@@ -24,8 +24,9 @@
   </form>
 </header>
 
-<div id="status" role="status" aria-live="polite" hidden><span id="statustext"></span><button class="btn" id="cancel" type="button">Stop</button></div>
-<p id="error" role="alert" hidden></p>
+<p id="say" class="sr" role="status"></p>
+<div id="status" hidden><span id="statustext"></span><button class="btn" id="cancel" type="button">Stop</button></div>
+<p id="error" role="alert"></p>
 
 <main id="result" hidden>
   <p id="note"></p>

@@ -58,6 +58,48 @@ test('translate: keeps the reading that worked when the other model fails', asyn
   assert.equal(calls.filter((c) => c.id === 'POST /files').length, 1);
 });
 
+test('translate: says so when the upload could not be deleted, and tries again first', async () => {
+  const { f, calls } = fake({
+    'POST /files': [reply(201, { id: 'file_1' })],
+    'GET /files/file_1': [reply(200, { status: 'ready' })],
+    'POST /sign/translations': [reply(202, { id: 'a' })],
+    'GET /sign/translations/a': [reply(200, { status: 'completed', segments: [] })],
+    'DELETE /files/file_1': [reply(500, {}, { 'Retry-After': '0.001' }), reply(400, {})],
+  });
+  const steps = [];
+  await client('k', { fetch: f, pollMs: 1 }).translate(new File(['x'], 'a.mp4'), { models: ['m'], onStep: (s) => steps.push(s) });
+  assert.equal(calls.filter((c) => c.id.startsWith('DELETE')).length, 2);
+  assert.equal(steps.at(-1), 'kept');
+});
+
+test('a job that never ends stops waiting, and the other reading is kept', async () => {
+  const { f } = fake({
+    'POST /files': [reply(201, { id: 'file_1' })],
+    'GET /files/file_1': [reply(200, { status: 'ready' })],
+    'POST /sign/translations': [reply(202, { id: 'a' }), reply(202, { id: 'b' })],
+    'GET /sign/translations/a': [reply(200, { status: 'queued' })],
+    'GET /sign/translations/b': [reply(200, { status: 'completed', model: 'ok' })],
+    'DELETE /files/file_1': [reply(200, {})],
+  });
+  const r = await client('k', { fetch: f, pollMs: 1, maxWaitMs: 30 }).translate(new File(['x'], 'a.mp4'));
+  assert.deepEqual(r.map((x) => x.model), ['ok']);
+});
+
+test('stopping after one reading is done does not return a result', async () => {
+  const stop = new AbortController();
+  const { f, calls } = fake({
+    'POST /files': [reply(201, { id: 'file_1' })],
+    'GET /files/file_1': [reply(200, { status: 'ready' })],
+    'POST /sign/translations': [reply(202, { id: 'a' }), reply(202, { id: 'b' })],
+    'GET /sign/translations/a': [reply(200, { status: 'completed', segments: [] })],
+    'GET /sign/translations/b': [reply(200, { status: 'queued' })],
+    'DELETE /files/file_1': [reply(200, {})],
+  });
+  setTimeout(() => stop.abort(), 20);
+  await assert.rejects(client('k', { fetch: f, pollMs: 2 }).translate(new File(['x'], 'a.mp4'), { signal: stop.signal }));
+  assert.equal(calls.at(-1).id, 'DELETE /files/file_1');
+});
+
 test('sign: returns the finished video', async () => {
   const { f } = fake({
     'POST /sign/generations': [reply(202, { id: 'g' })],

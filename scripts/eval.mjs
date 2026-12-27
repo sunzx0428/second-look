@@ -1,7 +1,7 @@
 // Measures how many warning signs survive signing and reading.
 // Avatar signs each text, then three IRIS 5 models read the same video. All jobs run at once.
 // Finished work is kept in eval/, so a second run costs nothing.
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,8 @@ process.loadEnvFile(new URL('../.env', import.meta.url));
 const api = client(process.env.SIGN_SPEAK_API_KEY);
 const at = (n) => new URL(`../eval/${n}`, import.meta.url);
 const MODELS = ['iris.5.gaze', 'iris.5.view', 'iris.5.glance'];
-// Invented texts. `want` was written by a person, not taken from the rules.
+// Invented texts. Their wording is close to the phrases in rules.js, so this measures how well the
+// words survive signing and reading, not how well the rules cover new wording.
 const ITEMS = [
   { id: 'crypto', text: 'I can double your money in one month. There is no risk. Send me 500 dollars in Bitcoin.', want: ['guarantee', 'payfirst'] },
   { id: 'grant', text: 'You won a government grant. Pay the delivery fee first. Only two spots are left.', want: ['payfirst', 'hurry'] },
@@ -20,6 +21,7 @@ const ITEMS = [
   { id: 'dinner', text: 'We will have dinner at the Deaf club on Friday. Bring food to share. See you there.', want: [] },
   { id: 'saving', text: 'I opened a savings account at my bank. The interest is low but I feel good about it.', want: [] },
 ];
+await mkdir(at(''), { recursive: true });
 const saved = JSON.parse(await readFile(at('results.json'), 'utf8').catch(() => '{}'));
 const run = promisify(execFile);
 const tryAgain = async (fn, n = 3) => { for (;;) try { return await fn(); } catch (e) { if (!--n || (e.status && e.status < 500)) throw e; } };
@@ -32,7 +34,11 @@ async function video(it) {
   if (it.text) {
     const g = await api.sign(it.text);
     raw = fileURLToPath(at(`${it.id}.raw.mp4`));
-    await writeFile(raw, Buffer.from(await tryAgain(async () => (await fetch(g.output.url)).arrayBuffer())));
+    await writeFile(raw, Buffer.from(await tryAgain(async () => {
+      const res = await fetch(g.output.url);
+      if (!res.ok) throw new Error(`download failed (${res.status})`);
+      return res.arrayBuffer();
+    })));
   }
   await run('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', fileURLToPath(small)]);
   return readFile(small);
@@ -40,7 +46,9 @@ async function video(it) {
 const all = [{ id: 'pitch', want: ['trustus', 'guarantee', 'payfirst', 'hurry', 'secret'] }, ...ITEMS];
 const failed = [];
 await Promise.all(all.map(async (it) => {
-  const bytes = await video(it);
+  if (MODELS.every((m) => saved[`${it.id}/${m}`])) return;
+  const bytes = await video(it).catch((e) => { failed.push(`${it.id}: ${e.message}`); });
+  if (!bytes) return;
   await Promise.all(MODELS.map(async (model) => {
     const k = `${it.id}/${model}`;
     if (saved[k]) return;

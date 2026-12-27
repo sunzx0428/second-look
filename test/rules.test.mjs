@@ -7,12 +7,12 @@ const ids = (...t) => [...new Set(check(line(...t)).map((h) => h.rule))].sort();
 
 const PITCHES = {
   guarantee: ['Your profit is guaranteed.', 'There is no risk.', 'You can’t lose.', 'You get 1.2% per day.', 'It pays 10 percent weekly.', 'We double your money.'],
-  hurry: ['The offer ends tonight.', 'Join now.', 'Only five spots are left.', 'This is your last chance.'],
-  payfirst: ['Send me $200 to start.', 'Pay with gift cards.', 'You pay a processing fee.', 'Send the fee first.', 'Pay 50 dollars.'],
-  trustus: ["I'm Deaf too.", 'Trust me.', 'This is only for Deaf people.', 'Hundreds of Deaf people joined.'],
-  secret: ["Don't tell your family.", 'Keep this secret.', 'Do not tell anyone.'],
-  identity: ['Give me your Social Security number.', 'I need a photo of your ID.', 'Tell me your password.'],
-  recruit: ['Bring five friends.', 'You earn $50 for each person.', 'Invite your friends.'],
+  hurry: ['The offer ends tonight.', 'Join now.', 'Only five spots are left.', 'This is your last chance.', 'Send me the money now.', 'Only six spots are left.', 'The deal closes tomorrow.', 'Ends tonight.'],
+  payfirst: ['Send me $200 to start.', 'Pay with gift cards.', 'You pay a processing fee.', 'Send the fee first.', 'Pay 50 dollars.', 'Send me two hundred dollars to start.', 'Pay me first.', 'Send the money first.', 'Send me 500 to start.', 'Pay the taxes to receive your prize.'],
+  trustus: ["I'm Deaf too.", 'Trust me.', 'This is only for Deaf people.', 'Hundreds of Deaf people joined.', 'I am Deaf just like you.', 'It is not a scam trust me.'],
+  secret: ["Don't tell your family.", 'Keep this secret.', 'Do not tell anyone.', 'Tell no one.', 'Do not post about this or ask your bank about it.', 'Keep this to yourself.', "Don't tell your hearing family.", "Don't share this with your husband."],
+  identity: ['Give me your Social Security number.', 'I need a photo of your ID.', 'Tell me your password.', 'What is your bank account?'],
+  recruit: ['Bring five friends.', 'You earn $50 for each person.', 'Invite your friends and earn more.', 'Bring your friends and you get a bonus.', 'Bring in six new members.', 'We will pay you $300 for each person.'],
 };
 for (const [id, texts] of Object.entries(PITCHES)) {
   for (const t of texts) test(`${id}: ${t}`, () => assert.ok(ids(t).includes(id), JSON.stringify(ids(t))));
@@ -28,6 +28,29 @@ const ORDINARY = [
   'Do not give your password.',
   'We never ask you to pay a processing fee.',
   'My daughter starts school in September.',
+  'Never send $50 by Venmo.',
+  "Don't share someone's password.",
+  'Nothing is guaranteed.',
+  'Never share your password.',
+  'Do not tell anyone your Social Security number.',
+  "Don't show your ID to strangers.",
+  "Don't ask the waiter yet.",
+  'Bring your family and invite your friends to the Deaf club dinner. It is $10 per person.',
+  'Send me 2 photos from the party.',
+  'Did you pay your taxes?',
+  'I opened a bank account today.',
+  'I get Social Security every month.',
+  '20 Deaf people came to the workshop.',
+  'The library closes tonight.',
+  'School ends this week.',
+  'Join us tonight at the club.',
+  'Invite a friend to the Deaf club dinner.',
+  'You pay $10 per person for the dinner.',
+  'Many Deaf people use ASL.',
+  'Never keep it a secret.',
+  'Talk to a lawyer or ask your bank.',
+  'If someone asks you to pay a fee, stop.',
+  'Be careful with videos that promise no risk.',
 ];
 for (const t of ORDINARY) test(`quiet on: ${t}`, () => assert.deepEqual(ids(t), []));
 
@@ -54,6 +77,20 @@ test('second reading adds only the kinds the first one missed', () => {
   const a = line('The profit is guaranteed.');
   const b = line('The profit is guaranteed.', 'The offer ends tonight.');
   assert.deepEqual(onlyInSecond(a, b).map((h) => h.rule), ['hurry']);
+});
+test('a missing comma does not hide the claim after a reassurance', () => {
+  assert.ok(ids('There is no risk send me $500.').includes('payfirst'));
+  assert.deepEqual(ids("Don't tell anyone send me $500."), ['payfirst', 'secret']);
+  assert.ok(ids('You have nothing to lose join now.').includes('hurry'));
+  assert.ok(ids("You won't regret it join now.").includes('hurry'));
+  assert.ok(ids('No experience needed double your money.').includes('guarantee'));
+  assert.deepEqual(ids('Do not tell anyone and send $500.'), ['payfirst', 'secret']);
+});
+test('extra spaces and empty captions hide nothing', () => {
+  assert.deepEqual(ids('The offer ends ', '', ' tonight.'), ['hurry']);
+  assert.deepEqual(ids('There is no  risk.'), ['guarantee']);
+  assert.deepEqual(ids('This is risk  free.'), ['guarantee']);
+  assert.deepEqual(ids('Send me two ', 'hundred dollars.'), ['payfirst']);
 });
 test('empty input', () => { assert.deepEqual(check([]), []); assert.deepEqual(check(line('')), []); });
 test('every rule can be explained', () => {

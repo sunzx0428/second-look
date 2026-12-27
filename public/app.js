@@ -13,9 +13,10 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 let segments = [];
 let hits = [];
 let second = []; // the other model's reading
-let refused = new Set(); // kinds the viewer said were not signed
-let baked = {}; // rule id -> pre-made ASL question video, so signing the questions costs no credit
+let refused = []; // {rule, start, end}: signs in the second reading that the viewer ruled out
+let baked = {}; // rule id -> ASL question video. Made ahead and read back, because signing can change the meaning.
 let job = null; // AbortController of the running check
+let waiting = null; // the chosen video, kept while a key is missing or refused
 let objectUrl = null;
 
 // ---- key: from #k=... (the judges' link) or the form. Kept for this tab only.
@@ -35,7 +36,7 @@ $('keyform').addEventListener('submit', (e) => {
   $('key').value = '';
   $('keyform').hidden = true;
   fail('');
-  if ($('file').files[0]) run($('file').files[0]);
+  if (waiting) run(waiting);
 });
 
 // The real sample, made by scripts/make-sample.mjs.
@@ -46,34 +47,43 @@ const sampleReady = fetch('sample/sample.json').then((r) => (r.ok ? r.json() : n
 $('file').addEventListener('change', () => {
   const file = $('file').files[0];
   if (!file) return;
+  waiting = file;
+  $('file').value = ''; // so that choosing the same video again still counts as a change
   if (!getKey()) { $('keyform').hidden = false; $('key').focus(); return; }
   run(file);
 });
 $('cancel').addEventListener('click', () => job?.abort());
 $('sample').addEventListener('click', loadSample);
 
-function fail(text) { $('error').textContent = text; $('error').hidden = !text; }
-function busy(text) { $('statustext').textContent = text; $('status').hidden = !text; }
+function fail(text) { $('error').textContent = text; }
+function say(text) { $('say').textContent = text; } // for screen readers; always in the page, or changes are not read out
+function busy(text) { $('statustext').textContent = text; $('status').hidden = !text; say(text); }
 
+const KEPT = 'We could not delete your video from Sign-Speak. It is removed there 30 days after upload.';
 const STEPS = { upload: 'Sending your video…', read: 'Reading the signing. A short video takes about a minute…' };
 
 async function run(file) {
   job?.abort();
   const mine = (job = new AbortController());
+  let kept = false;
   fail('');
+  $('video').pause();
   $('result').hidden = true;
   try {
-    const r = await client(getKey()).translate(file, { signal: mine.signal, onStep: (s) => mine === job && busy(STEPS[s]) });
-    if (mine !== job) return;
+    const r = await client(getKey()).translate(file, { signal: mine.signal, onStep: (s) => { if (s === 'kept') kept = true; else if (mine === job) busy(STEPS[s]); } });
+    if (mine !== job || mine.signal.aborted) return;
     const [a, b] = r.filter((x) => x.segments?.length);
     if (!a) throw new Error('No signing was found in this video. Try one where the hands and face are easy to see.');
-    show({ segments: a.segments, other: b?.segments, src: file, note: '' });
+    waiting = null;
+    busy('');
+    show({ segments: a.segments, other: b?.segments, src: file, note: kept ? KEPT : '' });
   } catch (e) {
-    if (mine !== job || mine.signal.aborted) return;
-    if (e.status === 401 || e.status === 403) $('keyform').hidden = false;
-    fail(explain(e));
+    if (mine !== job) return;
+    if (mine.signal.aborted) return fail(kept ? KEPT : '');
+    fail(explain(e) + (kept ? ` ${KEPT}` : ''));
+    if (e.status === 401 || e.status === 403) { saveKey(''); $('keyform').hidden = false; $('key').focus(); }
   } finally {
-    if (mine === job) { job = null; busy(''); $('file').value = ''; }
+    if (mine === job) { job = null; busy(''); }
   }
 }
 
@@ -88,6 +98,7 @@ function explain(e) {
 async function loadSample() {
   job?.abort();
   job = null;
+  waiting = null;
   busy('');
   fail('');
   const real = await sampleReady;
@@ -100,23 +111,32 @@ async function loadSample() {
 function show({ segments: s, other = [], src, note }) {
   segments = s.map(({ start, end, text }) => ({ start, end, text }));
   second = other;
-  refused = new Set();
+  refused = [];
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = src instanceof Blob ? URL.createObjectURL(src) : null;
   const v = $('video');
+  v.pause();
   v.hidden = !src;
-  if (src) v.src = objectUrl || src; else v.removeAttribute('src');
+  if (src) v.src = objectUrl || src; else { v.removeAttribute('src'); v.load(); }
   $('note').textContent = note;
   $('note').hidden = !note;
   $('result').hidden = false;
   $('asks').replaceChildren();
   render();
-  $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  $('headline').focus({ preventScroll: true });
+  $('result').scrollIntoView({ behavior: motion() });
 }
+
+const motion = () => (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth');
 
 function seek(t, line) {
   const v = $('video');
-  if (!v.hidden) { v.currentTime = t; v.play().catch(() => {}); return; }
+  if (!v.hidden) {
+    v.scrollIntoView({ block: 'nearest', behavior: motion() }); // signing has to be seen
+    v.currentTime = t;
+    v.play().catch(() => {});
+    return;
+  }
   $('lines').children[line]?.scrollIntoView({ block: 'center' });
   light(line);
 }
@@ -129,7 +149,7 @@ $('video').addEventListener('timeupdate', () => {
 function render() {
   hits = [
     ...check(segments),
-    ...onlyInSecond(segments, second).filter((h) => !refused.has(h.rule)).map((h) => ({
+    ...onlyInSecond(segments, second).filter((h) => !refused.some((x) => x.rule === h.rule && h.start < x.end && h.end > x.start)).map((h) => ({
       ...h,
       other: true,
       marks: [{ line: Math.max(0, segments.findLastIndex((s) => s.start <= h.start)), from: 0, to: 0 }], // where to jump, nothing to highlight
@@ -143,20 +163,12 @@ function render() {
     ? 'This does not prove it is a scam. Get answers before you send money.'
     : 'This does not mean it is safe. Check the lines below, and ask someone you trust before you pay.';
 
-  const total = Math.max(segments.at(-1)?.end || 1, 1);
-  $('track').replaceChildren(...hits.map((h) => {
-    const b = el('button', { type: 'button', title: ruleById(h.rule).title, onclick: () => seek(h.start, h.marks[0].line) });
-    b.setAttribute('aria-label', `${ruleById(h.rule).title}, at ${clock(h.start)}`);
-    b.style.left = `${(h.start / total) * 100}%`;
-    b.style.width = `${((h.end - h.start) / total) * 100}%`;
-    return b;
-  }));
-  $('track').hidden = !hits.length;
+  drawTrack();
 
   $('found').replaceChildren(...kinds.map((id) => {
     const r = ruleById(id);
     const other = hits.find((h) => h.rule === id).other;
-    const no = el('button', { type: 'button', className: 'btn small', textContent: 'This was not signed', onclick: () => { refused.add(id); render(); $('headline').focus(); } });
+    const no = el('button', { type: 'button', className: 'btn small', textContent: 'This was not signed', onclick: () => { refused.push({ rule: id, start: -Infinity, end: Infinity }); render(); $('headline').focus(); } });
     return el('li', {},
       el('h3', { textContent: r.title }),
       el('p', { textContent: r.why }),
@@ -170,6 +182,32 @@ function render() {
   $('lines').replaceChildren(...segments.map(lineRow));
   renderAsks(kinds);
 }
+
+function drawTrack() {
+  const length = $('video').duration; // NaN until the video is loaded
+  const total = Math.max(Number.isFinite(length) ? length : 0, ...segments.map((s) => s.end), ...hits.map((h) => h.end), 1);
+  // Signs in the same moment go in rows, so none hides another.
+  const rows = [];
+  const placed = [...hits].sort((x, y) => x.start - y.start).map((h) => {
+    let row = rows.findIndex((end) => end <= h.start);
+    if (row < 0) row = rows.length;
+    rows[row] = h.end;
+    return [h, row];
+  });
+  $('track').style.height = `${Math.max(52, rows.length * 28)}px`;
+  $('track').replaceChildren(...placed.map(([h, row]) => {
+    const name = ruleById(h.rule).title;
+    const b = el('button', { type: 'button', title: name, onclick: () => seek(h.start, h.marks[0].line) });
+    b.setAttribute('aria-label', `${name}, at ${clock(h.start)}`);
+    b.style.left = `min(${(h.start / total) * 100}%, 100% - 14px)`;
+    b.style.width = `${((h.end - h.start) / total) * 100}%`;
+    b.style.top = `${(row / rows.length) * 100}%`;
+    b.style.height = `${100 / rows.length}%`;
+    return b;
+  }));
+  $('track').hidden = !hits.length;
+}
+$('video').addEventListener('loadedmetadata', drawTrack);
 
 function lineRow(s, i) {
   const spans = hits.flatMap((h) => h.marks.filter((m) => m.line === i)).sort((a, b) => a.from - b.from);
@@ -191,7 +229,17 @@ function lineRow(s, i) {
     const box = el('textarea', { value: s.text, rows: 2 });
     box.setAttribute('aria-label', `Line at ${clock(s.start)}`);
     const save = el('button', { type: 'button', className: 'btn small', textContent: 'Save' });
-    save.onclick = () => { segments[i].text = box.value.trim(); render(); $('lines').children[i].querySelector('.small').focus(); };
+    save.onclick = () => {
+      const was = check(segments);
+      segments[i].text = box.value.trim();
+      const here = (h) => h.marks.some((m) => m.line === i);
+      const now = new Set(check(segments).filter(here).map((h) => h.rule));
+      // A sign the viewer just corrected must not come back from the second reading of the same moment.
+      for (const h of was) if (here(h) && !now.has(h.rule)) refused.push({ rule: h.rule, start: h.start, end: h.end });
+      render();
+      say(`Saved. ${$('headline').textContent}`);
+      $('lines').children[i].querySelector('.small').focus();
+    };
     p.replaceWith(box);
     fix.replaceWith(save);
     box.focus();
@@ -210,26 +258,14 @@ function askRow(id) {
   const r = ruleById(id);
   const li = el('li', {}, el('h3', { textContent: r.question }));
   li.dataset.id = id;
-  const play = (src) => {
-    const v = el('video', { src, controls: true, playsInline: true, muted: true, autoplay: true });
-    v.setAttribute('aria-label', `In ASL: ${r.question}`);
-    li.append(v);
-  };
-  if (!baked[id] && !getKey()) return li; // nothing to sign with: show the English only
+  if (!baked[id]) return li; // no checked video: show the English only
   const b = el('button', { type: 'button', className: 'btn small asl', textContent: 'Show in ASL' });
-  b.onclick = async () => {
-    if (baked[id]) { b.remove(); return play(baked[id]); }
-    b.disabled = true;
-    b.textContent = 'Making the ASL video…';
-    try {
-      const g = await client(getKey()).sign(r.question);
-      b.remove();
-      play(g.output.url);
-    } catch (e) {
-      b.disabled = false;
-      b.textContent = 'Try again';
-      fail(explain(e));
-    }
+  b.setAttribute('aria-label', `Show in ASL: ${r.question}`);
+  b.onclick = () => {
+    const v = el('video', { src: baked[id], controls: true, playsInline: true, muted: true, autoplay: true });
+    v.setAttribute('aria-label', `In ASL: ${r.question}`);
+    b.replaceWith(v);
+    v.focus();
   };
   li.append(b);
   return li;

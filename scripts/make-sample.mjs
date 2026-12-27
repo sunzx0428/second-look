@@ -1,6 +1,7 @@
 // Makes the real sample: an avatar signs the pitch, IRIS 5 reads the video back,
 // and an avatar signs each question. Uses API credit.
 // Run:  SIGN_SPEAK_API_KEY=... npm run sample     (or put the key in .env)
+import { writeFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -15,6 +16,7 @@ if (!key) { console.error('Set SIGN_SPEAK_API_KEY first.'); process.exit(1); }
 const api = client(key);
 const dir = new URL('../public/sample/', import.meta.url);
 await mkdir(dir, { recursive: true });
+await mkdir(new URL('../eval/', import.meta.url), { recursive: true });
 
 // Remember which text made which file, so a second run only makes what is missing or changed.
 const madeFile = new URL('../sample-made.json', import.meta.url);
@@ -46,7 +48,7 @@ async function signTo(name, text) {
   await writeFile(raw, bytes);
   await shrink(raw, file);
   made[name] = text;
-  await writeFile(madeFile, JSON.stringify(made, null, 1));
+  writeFileSync(madeFile, JSON.stringify(made, null, 1)); // in one go, because several videos finish at once
   console.log('made', name, `${g.output.duration_sec ?? '?'}s`);
   return readFile(file);
 }
@@ -74,7 +76,7 @@ await writeFile(new URL('sample.json', dir), JSON.stringify({
 console.log('\nIRIS 5 read:');
 for (const s of read.segments) console.log(` ${s.start.toFixed(1)}s  ${s.text}`);
 const got = new Set([...check(read.segments), ...onlyInSecond(read.segments, other?.segments ?? [])].map((h) => h.rule));
-console.log('\nQuestions, signed and read back:');
+console.log('\nQuestions, signed and read back. Do not publish one that changed its meaning: delete its file and run again.');
 RULES.forEach((r, i) => console.log(` ${r.id}: ${r.question}\n   -> ${backs[i][0].text}`));
 console.log('\nIn the script :', needed.join(', '));
 console.log('Still found   :', [...got].join(', ') || 'none');

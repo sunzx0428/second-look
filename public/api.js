@@ -16,7 +16,7 @@ export class ApiError extends Error {
   }
 }
 
-export function client(key, { fetch: f = globalThis.fetch.bind(globalThis), pollMs = 2000 } = {}) {
+export function client(key, { fetch: f = globalThis.fetch.bind(globalThis), pollMs = 2000, maxWaitMs = 300000 } = {}) {
   async function call(method, path, { json, form, signal, headers = {} } = {}) {
     for (let attempt = 0; ; attempt++) {
       const res = await f(BASE + path, {
@@ -29,20 +29,22 @@ export function client(key, { fetch: f = globalThis.fetch.bind(globalThis), poll
       });
       if (res.ok) return res.status === 204 ? null : res.json().catch(() => null);
       const err = new ApiError(res.status, await res.json().catch(() => null));
-      const again = (res.status === 429 && err.code === 'rate_limited') || (res.status >= 500 && method === 'GET');
+      const again = (res.status === 429 && err.code === 'rate_limited') || (res.status >= 500 && method !== 'POST');
       if (!again || attempt >= 3) throw err;
       await sleep((Number(res.headers.get('Retry-After')) || 2 ** attempt) * 1000, signal);
     }
   }
 
   async function wait(path, done, signal, onStatus) {
+    const end = Date.now() + maxWaitMs;
     for (;;) {
       const r = await call('GET', path, { signal });
       onStatus?.(r.status);
       if (done.includes(r.status)) return r;
-      if (['failed', 'rejected', 'canceled'].includes(r.status)) {
+      if (['failed', 'rejected', 'canceled', 'cancelled', 'expired'].includes(r.status)) {
         throw new ApiError(422, { error: r.error || { message: `The job was ${r.status}.` } });
       }
+      if (Date.now() > end) throw new ApiError(408, { error: { message: 'Sign-Speak took too long to answer. Try again, or use a shorter video.' } });
       await sleep(pollMs, signal);
     }
   }
@@ -54,7 +56,8 @@ export function client(key, { fetch: f = globalThis.fetch.bind(globalThis), poll
     /**
      * Video in, one reading per model out, in the same order. One upload serves all models.
      * A model that fails is left out; it is an error only when all of them fail.
-     * The upload is deleted at the end, whatever happened.
+     * The upload is deleted at the end, whatever happened. onStep('kept') says that deleting failed.
+     * Closing the page also asks for the delete, as far as the browser allows it.
      */
     async translate(file, { models = ['iris.5.view', 'iris.5.gaze'], signal, onStep = () => {} } = {}) {
       onStep('upload');
@@ -62,6 +65,10 @@ export function client(key, { fetch: f = globalThis.fetch.bind(globalThis), poll
       form.append('purpose', 'input'); // must come before the file
       form.append('file', file, file.name || 'video.mp4');
       const up = await call('POST', '/files', { form, signal });
+      const leave = () => {
+        f(`${BASE}/files/${up.id}`, { method: 'DELETE', headers: { 'X-API-Key': key }, keepalive: true }).catch(() => {});
+      };
+      globalThis.addEventListener?.('pagehide', leave);
       try {
         await wait(`/files/${up.id}`, ['ready'], signal);
         onStep('read');
@@ -69,11 +76,13 @@ export function client(key, { fetch: f = globalThis.fetch.bind(globalThis), poll
           const job = await create('/sign/translations', { model, input: { file_id: up.id } }, signal);
           return wait(`/sign/translations/${job.id}`, ['completed'], signal);
         }));
+        if (signal?.aborted) throw signal.reason;
         const good = all.filter((r) => r.status === 'fulfilled').map((r) => r.value);
         if (!good.length) throw all[0].reason;
         return good;
       } finally {
-        await call('DELETE', `/files/${up.id}`).catch(() => {});
+        globalThis.removeEventListener?.('pagehide', leave);
+        await call('DELETE', `/files/${up.id}`).catch((e) => { if (e.status !== 404) onStep('kept'); });
       }
     },
     /** English in, signing avatar video out. */

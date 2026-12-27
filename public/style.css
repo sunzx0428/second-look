@@ -9,36 +9,39 @@ h1{font-size:clamp(30px,5vw,48px);line-height:1.08;max-width:18ch;margin:0 0 24p
 h2{font-size:26px;line-height:1.2;margin:0 0 8px}
 p{max-width:65ch;margin:0 0 14px}
 .start{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 20px;border:2px solid currentColor;border-radius:8px;background:none;color:inherit;font:600 17px/1.2 inherit;font-family:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 20px;border:2px solid currentColor;border-radius:8px;background:none;color:inherit;font-family:inherit;font-size:17px;font-weight:600;line-height:1.2;cursor:pointer}
 .btn.main{background:var(--mark);border-color:var(--mark);color:#0d2b28}
-:focus-visible,#file:focus-visible+*{outline:3px solid var(--mark);outline-offset:3px}
+:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
 main :focus-visible{outline-color:light-dark(#0f5a52,#ffd84d)}
 #file{position:absolute;opacity:0;width:1px;height:1px}
+.sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .start:has(#file:focus-visible) label{outline:3px solid #fff;outline-offset:3px}
 .consent{margin:16px 0 0;font-size:15px}
 #keyform{margin-top:20px}#keyform label{font-weight:600}#keyform div{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}#keyform p{font-size:15px;margin:0}
 #key{flex:1 1 220px;max-width:420px;min-height:48px;padding:8px 12px;border:0;border-radius:8px;font:16px ui-monospace,monospace;background:#fff;color:#0d2b28}
 #status{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding-block:16px;border-bottom:1px solid var(--line);font-weight:600}
-#error{margin:20px 0;color:var(--bad);font-weight:600;max-width:none}
+#error{margin:0;color:var(--bad);font-weight:600;max-width:none}
+#error:not(:empty){margin-block:20px}
 main{padding-block:24px 56px;max-width:1280px;margin:auto}
 main>section{margin-top:44px}
 #note{background:light-dark(#fff3c2,#3b3617);padding:10px 14px;border-radius:8px;max-width:none}
 .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:20px!important}
 video{width:100%;max-height:62vh;background:#000;border-radius:8px;display:block}
 #track{position:relative;height:52px;margin-top:10px;background:light-dark(#e3eeeb,#203b37);border-radius:8px;overflow:hidden}
-#track button{position:absolute;top:0;bottom:0;min-width:14px;padding:0;border:0;border-inline:1px solid var(--bg);background:var(--mark);color:#0d2b28;font:700 15px inherit;font-family:inherit;cursor:pointer}
+#track button:focus-visible{outline-offset:-4px;outline-color:#0d2b28}
+#track button{position:absolute;min-width:14px;padding:0;border:0;border:1px solid var(--bg);background:var(--mark);color:#0d2b28;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
 ol,ul{list-style:none;padding:0;margin:0}
 #found>li,#asks>li{padding:16px 0;border-top:1px solid var(--line)}
 #found h3,#asks h3{margin:0 0 4px;font-size:19px}
 #found p,#asks p{margin:0 0 8px}
 .at{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.at button{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:16px inherit;font-family:inherit;text-align:start;cursor:pointer}
+.at button{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font-family:inherit;font-size:16px;text-align:start;cursor:pointer}
 mark{background:var(--mark);color:#0d2b28;padding:1px 3px;border-radius:3px}
 #lines li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 #lines li.on{background:light-dark(#edf5f3,#1a312e)}
-.time{min-height:44px;border:0;background:none;color:var(--soft);font:16px inherit;font-family:inherit;text-decoration:underline;cursor:pointer;text-align:start;padding:0}
+.time{min-height:44px;border:0;background:none;color:var(--soft);font-family:inherit;font-size:16px;text-decoration:underline;cursor:pointer;text-align:start;padding:0}
 #lines p{margin:0}
-#lines textarea{grid-column:2;width:100%;font:17px/1.5 inherit;font-family:inherit;padding:8px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:inherit}
+#lines textarea{grid-column:2;width:100%;font-family:inherit;font-size:17px;line-height:1.5;padding:8px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:inherit}
 .small{min-height:44px;padding:6px 14px;font-size:15px;border-width:1px}
 #asks video{max-width:360px;margin:8px 0}
 .asl{margin-bottom:4px}
