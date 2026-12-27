@@ -1,0 +1,58 @@
+{
+ "guarantee: Can I lose money?": [
+  "Can I lose money?",
+  "Can I lose my money?"
+ ],
+ "payfirst: Why do I have to pay first? What is the name of your company?": [
+  "Why do I have to pay first? What's the name of your company?",
+  "Why do I have to pay first? What's the name of your company?"
+ ],
+ "recruit: What do you sell? Where does the money come from?": [
+  "What did you sell? Where did the money come from?",
+  "What did you sell? Where did the money come from?"
+ ],
+ "secret: I want to ask my family first. Is that okay?": [
+  "I want to ask my family first.",
+  "I want to ask my family first, okay?"
+ ],
+ "identity: Why do you need my private information?": [
+  "Why do you need my private information?",
+  "Why do you need my private information?"
+ ],
+ "payfirst: Why do I have to pay first?": [
+  "I don't know. Do I have to pay first?",
+  "I don't know. Do I have to pay first?"
+ ],
+ "trustus: What is the name of your company? I want to check it.": [
+  "What's the name of your company? I want to check it out.",
+  "What's the name of your company? I want to check it out."
+ ],
+ "identity: Why do you need my bank information?": [
+  "Why do you need my bank information?",
+  "Why do you need my bank information?"
+ ],
+ "hurry: Can I join next week?": [
+  "Can I join next week?",
+  "Can I join next week?"
+ ],
+ "trustus: Do you have a license? Please show me.": [
+  "Do you have a license? Please show it to me.",
+  "Do you have a license? Please show me."
+ ],
+ "hurry: I need time to think. Can I answer next week?": [
+  "I need time to think. Can I answer next week?",
+  "I need time to think. Can I answer next week?"
+ ],
+ "secret: Why is this a secret?": [
+  "Why is this a secret?",
+  "It's a secret."
+ ],
+ "guarantee: Can I lose money? Please explain how you make the profit.": [
+  "Can I lose money? Please explain how you make a profit.",
+  "Can I lose money? Please explain how to make a profit."
+ ],
+ "recruit: Where does the money come from?": [
+  "Where does the money come from?",
+  "Where does the money come from?"
+ ]
+}

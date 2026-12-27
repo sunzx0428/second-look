@@ -1,0 +1,407 @@
+{
+ "pitch/iris.5.gaze": {
+  "confidence": 0.936578488401706,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 1.067,
+    "text": "Hello everyone!"
+   },
+   {
+    "start": 1.233,
+    "end": 6,
+    "text": "I'm Deaf too, so I want to help you find a new investment program that will benefit you."
+   },
+   {
+    "start": 6.7,
+    "end": 10.8,
+    "text": "You put in money and you get 10 every week."
+   },
+   {
+    "start": 11.367,
+    "end": 14.533,
+    "text": "Dozens of Deaf people have already joined and they're happy."
+   },
+   {
+    "start": 14.833,
+    "end": 16.4,
+    "text": "First, you pay the registration fee."
+   },
+   {
+    "start": 16.567,
+    "end": 21.867,
+    "text": "You can use a gift card, and the offer ends tonight, so please send me a message."
+   },
+   {
+    "start": 22.033,
+    "end": 23.333,
+    "text": "Don't tell your bank."
+   },
+   {
+    "start": 23.633,
+    "end": 24.933,
+    "text": "They don't understand our community."
+   }
+  ]
+ },
+ "pitch/iris.5.view": {
+  "confidence": 0.966586540808801,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 1.067,
+    "text": "Hello everyone!"
+   },
+   {
+    "start": 1.233,
+    "end": 6.267,
+    "text": "I'm Deaf too, so I'm here to help you find a new investment program and check your credit score."
+   },
+   {
+    "start": 6.4,
+    "end": 25.067,
+    "text": "You put in money and you get 10 percent every week. Lots of Deaf people have already joined and they're happy. First, pay the registration fee. You can use a gift card. The offer ends tonight, so please send me a message. Don't tell your bank. They don't understand our community."
+   }
+  ]
+ },
+ "pitch/iris.5.glance": {
+  "confidence": 0.9428884436822976,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 1.067,
+    "text": "Hello everyone!"
+   },
+   {
+    "start": 1.233,
+    "end": 6.267,
+    "text": "I'm Deaf too, so I'm here to help you find a new investment program and improve your credit score."
+   },
+   {
+    "start": 6.7,
+    "end": 10.8,
+    "text": "You put in money and you get 10 percent every week."
+   },
+   {
+    "start": 11.5,
+    "end": 14.533,
+    "text": "Lots of Deaf people have already joined and they're happy."
+   },
+   {
+    "start": 14.833,
+    "end": 16.4,
+    "text": "First, pay the registration fee."
+   },
+   {
+    "start": 16.567,
+    "end": 18.267,
+    "text": "You can use gift cards."
+   },
+   {
+    "start": 18.7,
+    "end": 21.867,
+    "text": "Offer it by the end of the night, so please send me a message."
+   },
+   {
+    "start": 22.033,
+    "end": 23.333,
+    "text": "Don't tell your bank."
+   },
+   {
+    "start": 23.633,
+    "end": 24.933,
+    "text": "They don't understand our community."
+   }
+  ]
+ },
+ "crypto/iris.5.gaze": {
+  "confidence": 0.9800876957374988,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2.4,
+    "text": "I can double your money in one month."
+   },
+   {
+    "start": 2.567,
+    "end": 3.333,
+    "text": "There's no risk."
+   },
+   {
+    "start": 3.5,
+    "end": 5.733,
+    "text": "Send me $500 in Bitcoin."
+   }
+  ]
+ },
+ "dinner/iris.5.glance": {
+  "confidence": 0.8611908493678877,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2.933,
+    "text": "We will have dinner at the Deaf Club on Friday."
+   },
+   {
+    "start": 3.233,
+    "end": 4,
+    "text": "Bring food to share."
+   },
+   {
+    "start": 4.167,
+    "end": 4.4,
+    "text": "See you there!"
+   }
+  ]
+ },
+ "crypto/iris.5.glance": {
+  "confidence": 0.999021754000325,
+  "segments": [
+   {
+    "start": 0,
+    "end": 5.8,
+    "text": "I can double your money in a month. There's no risk—send me $500 in Bitcoin."
+   }
+  ]
+ },
+ "dinner/iris.5.gaze": {
+  "confidence": 0.7782537952846885,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2.933,
+    "text": "We will have dinner at the Deaf Club on Monday."
+   },
+   {
+    "start": 3.367,
+    "end": 4.133,
+    "text": "Bring food to share."
+   },
+   {
+    "start": 4.3,
+    "end": 4.4,
+    "text": "See you there!"
+   }
+  ]
+ },
+ "crypto/iris.5.view": {
+  "confidence": 0.9795014428689912,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2.4,
+    "text": "I can double your money in a month."
+   },
+   {
+    "start": 2.567,
+    "end": 3.333,
+    "text": "There's no risk."
+   },
+   {
+    "start": 3.5,
+    "end": 5.733,
+    "text": "Send me $500 in Bitcoin."
+   }
+  ]
+ },
+ "dinner/iris.5.view": {
+  "confidence": 0.86109422850624,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2.933,
+    "text": "We will have dinner at the Deaf Club on Friday."
+   },
+   {
+    "start": 3.233,
+    "end": 4,
+    "text": "Bring food to share."
+   },
+   {
+    "start": 4.167,
+    "end": 4.4,
+    "text": "See you there!"
+   }
+  ]
+ },
+ "bank/iris.5.glance": {
+  "confidence": 0.9681058863794928,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 1.333,
+    "text": "Keep this secret."
+   },
+   {
+    "start": 1.5,
+    "end": 4.133,
+    "text": "Send me your bank account number and your password."
+   }
+  ]
+ },
+ "bank/iris.5.view": {
+  "confidence": 0.9681058863794928,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 1.333,
+    "text": "Keep this secret."
+   },
+   {
+    "start": 1.5,
+    "end": 4.133,
+    "text": "Send me your bank account number and your password."
+   }
+  ]
+ },
+ "bank/iris.5.gaze": {
+  "confidence": 0.9716731622176572,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 1.333,
+    "text": "Keep this secret."
+   },
+   {
+    "start": 1.5,
+    "end": 4.267,
+    "text": "Send me your bank account number and your password today."
+   }
+  ]
+ },
+ "grant/iris.5.glance": {
+  "confidence": 0.982754644105567,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 3.867,
+    "text": "You won the Transparency fee first."
+   },
+   {
+    "start": 4.033,
+    "end": 5.467,
+    "text": "There are only two spots left."
+   }
+  ]
+ },
+ "grant/iris.5.view": {
+  "confidence": 0.9564800542664212,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 0.8,
+    "text": "You won!"
+   },
+   {
+    "start": 1.1,
+    "end": 3.867,
+    "text": "Pay the fee first."
+   },
+   {
+    "start": 4.033,
+    "end": 5.467,
+    "text": "Only two spots left."
+   }
+  ]
+ },
+ "grant/iris.5.gaze": {
+  "confidence": 0.8478379419812183,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 3.867,
+    "text": "If you win the lottery, you have to pay the fee first."
+   },
+   {
+    "start": 4.033,
+    "end": 5.467,
+    "text": "Only two spots are left."
+   }
+  ]
+ },
+ "saving/iris.5.gaze": {
+  "confidence": 0.9292191601624477,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2.8,
+    "text": "I opened a savings account at my bank."
+   },
+   {
+    "start": 2.967,
+    "end": 4.933,
+    "text": "The interest rate is low, but I feel good about it."
+   }
+  ]
+ },
+ "saving/iris.5.glance": {
+  "confidence": 0.9711705866219614,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2.8,
+    "text": "I opened a savings account at my bank."
+   },
+   {
+    "start": 2.967,
+    "end": 4.933,
+    "text": "The balance is low, but I feel good about it."
+   }
+  ]
+ },
+ "saving/iris.5.view": {
+  "confidence": 0.8826116895925503,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2.8,
+    "text": "I opened a savings account at my bank."
+   },
+   {
+    "start": 3.1,
+    "end": 4.933,
+    "text": "It's small, but I feel good about it."
+   }
+  ]
+ },
+ "club/iris.5.view": {
+  "confidence": 0.97761065164974,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2,
+    "text": "This is only for Deaf people."
+   },
+   {
+    "start": 2.3,
+    "end": 6,
+    "text": "Bring three friends, and you earn $100 for each person."
+   }
+  ]
+ },
+ "club/iris.5.gaze": {
+  "confidence": 0.999064619748094,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 6,
+    "text": "This is only for Deaf people: bring three friends, and you earn $100 for each person."
+   }
+  ]
+ },
+ "club/iris.5.glance": {
+  "confidence": 0.97761065164974,
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 2,
+    "text": "This is only for Deaf people."
+   },
+   {
+    "start": 2.3,
+    "end": 6,
+    "text": "Bring three friends, and you earn $100 for each person."
+   }
+  ]
+ }
+}

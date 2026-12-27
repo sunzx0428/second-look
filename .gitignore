@@ -1,0 +1,5 @@
+.env*
+node_modules
+eval/*.mp4
+제출문_초안.md
+.DS_Store

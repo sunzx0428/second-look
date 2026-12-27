@@ -1,0 +1,14 @@
+{
+  "name": "second-look",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check an ASL money pitch before you pay. Built on the Sign-Speak API (IRIS 5).",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node scripts/serve.mjs",
+    "sample": "node scripts/make-sample.mjs",
+    "eval": "node scripts/eval.mjs"
+  }
+}
