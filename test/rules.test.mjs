@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { check, onlyInSecond, RULES } from '../public/rules.js';
+import { check, onlyInSecond, RULES, splitLong } from '../public/rules.js';
 
 const line = (...texts) => texts.map((text, i) => ({ start: i * 4, end: i * 4 + 4, text }));
 const ids = (...t) => [...new Set(check(line(...t)).map((h) => h.rule))].sort();
@@ -95,4 +95,32 @@ test('extra spaces and empty captions hide nothing', () => {
 test('empty input', () => { assert.deepEqual(check([]), []); assert.deepEqual(check(line('')), []); });
 test('every rule can be explained', () => {
   for (const r of RULES) { assert.ok(r.title && r.why && r.question.length < 120); assert.match(r.source, /^https:\/\//); }
+});
+
+test('one long line is cut into sentences with estimated times', () => {
+  // Shape of a real IRIS 5 answer: 19 seconds of signing in one line.
+  const long = { start: 6, end: 25, text: "You put in money and you get 10 percent every week. First, pay the registration fee. The offer ends tonight. Don't tell your bank." };
+  const lines = [{ start: 0, end: 5, text: 'Hi. I am Deaf too.' }, long];
+  const got = splitLong(lines);
+  assert.equal(got.length, 5);
+  assert.equal(got[0].about, undefined); // short lines keep their real time
+  assert.equal(got[1].start, 6);
+  assert.equal(got.at(-1).end, 25);
+  for (let i = 2; i < got.length; i++) assert.ok(got[i].start === got[i - 1].end && got[i].start > got[i - 1].start);
+  assert.equal(got.slice(1).map((s) => s.text).join(' '), long.text);
+  const hits = check(got);
+  assert.deepEqual(new Set(hits.map((h) => h.rule)), new Set(check(lines).map((h) => h.rule))); // cutting loses no sign
+  assert.ok(hits.every((h) => Boolean(h.about) === h.start >= 6)); // only the cut line is an estimate
+  assert.ok(new Set(hits.map((h) => h.start)).size >= 4);
+});
+
+test('a long line without sentence ends, or with a bad time, stays whole', () => {
+  for (const s of [{ start: 0, end: 20, text: 'send $1.5 now and wait' }, { start: 0, end: 20, text: '' }, { text: 'One. Two.' }]) assert.deepEqual(splitLong([s]), [s]);
+});
+
+test('dots inside names and list numbers do not end a sentence', () => {
+  const cut = (text) => splitLong([{ start: 0, end: 20, text }]).map((s) => s.text);
+  assert.deepEqual(cut('Pay Mr. Smith today. Wire to the U.S. Bank account.'), ['Pay Mr. Smith today.', 'Wire to the U.S. Bank account.']);
+  assert.deepEqual(cut('1. Pay the fee. 2. Wait for profit.'), ['1. Pay the fee.', '2. Wait for profit.']);
+  assert.deepEqual(cut('You get 500. So do I. Send it now.'), ['You get 500.', 'So do I.', 'Send it now.']);
 });

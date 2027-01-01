@@ -1,4 +1,4 @@
-import { check, onlyInSecond, ruleById } from './rules.js';
+import { check, onlyInSecond, ruleById, splitLong } from './rules.js';
 import { client } from './api.js';
 import { SCRIPT } from './sample.js';
 
@@ -7,6 +7,14 @@ const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
   n.append(...kids);
   return n;
+};
+const LEAD = 1.5; // seconds to start early when a time is an estimate (they were up to 1.3 s off in our samples)
+const when = (x) => (x.about ? 'about ' : '') + clock(x.start);
+const from = (x) => Math.max(0, x.start - (x.about ? LEAD : 0));
+// Two estimates can be off in opposite directions, so give them room.
+const sameMoment = (a, b) => {
+  const room = a.about || b.about ? 2 * LEAD : 0;
+  return a.start < b.end + room && a.end > b.start - room;
 };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -109,8 +117,8 @@ async function loadSample() {
 
 // ---- show
 function show({ segments: s, other = [], src, note }) {
-  segments = s.map(({ start, end, text }) => ({ start, end, text }));
-  second = other;
+  segments = splitLong(s).map(({ start, end, text, about }) => ({ start, end, text, about }));
+  second = splitLong(other);
   refused = [];
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = src instanceof Blob ? URL.createObjectURL(src) : null;
@@ -149,7 +157,7 @@ $('video').addEventListener('timeupdate', () => {
 function render() {
   hits = [
     ...check(segments),
-    ...onlyInSecond(segments, second).filter((h) => !refused.some((x) => x.rule === h.rule && h.start < x.end && h.end > x.start)).map((h) => ({
+    ...onlyInSecond(segments, second).filter((h) => !refused.some((x) => x.rule === h.rule && sameMoment(h, x))).map((h) => ({
       ...h,
       other: true,
       marks: [{ line: Math.max(0, segments.findLastIndex((s) => s.start <= h.start)), from: 0, to: 0 }], // where to jump, nothing to highlight
@@ -175,7 +183,7 @@ function render() {
       ...(other ? [el('p', { className: 'other', textContent: 'We read the video twice. Only the second reading shows this, so watch this moment yourself.' })] : []),
       el('a', { href: r.source, rel: 'noopener', target: '_blank', textContent: 'Where this advice comes from' }),
       el('div', { className: 'at' }, ...hits.filter((h) => h.rule === id).map((h) =>
-        el('button', { type: 'button', onclick: () => seek(h.start, h.marks[0].line) }, `${clock(h.start)}  `, el('mark', { textContent: h.words }))),
+        el('button', { type: 'button', onclick: () => seek(from(h), h.marks[0].line) }, `${when(h)}  `, el('mark', { textContent: h.words }))),
         ...(other ? [no] : [])));
   }));
 
@@ -197,8 +205,8 @@ function drawTrack() {
   $('track').style.height = `${Math.max(52, rows.length * 28)}px`;
   $('track').replaceChildren(...placed.map(([h, row]) => {
     const name = ruleById(h.rule).title;
-    const b = el('button', { type: 'button', title: name, onclick: () => seek(h.start, h.marks[0].line) });
-    b.setAttribute('aria-label', `${name}, at ${clock(h.start)}`);
+    const b = el('button', { type: 'button', title: name, onclick: () => seek(from(h), h.marks[0].line) });
+    b.setAttribute('aria-label', `${name}, at ${when(h)}`);
     b.style.left = `min(${(h.start / total) * 100}%, 100% - 14px)`;
     b.style.width = `${((h.end - h.start) / total) * 100}%`;
     b.style.top = `${(row / rows.length) * 100}%`;
@@ -220,14 +228,14 @@ function lineRow(s, i) {
     at = m.to;
   }
   p.append(s.text.slice(at));
-  const time = el('button', { type: 'button', className: 'time', textContent: clock(s.start), onclick: () => seek(s.start, i) });
-  time.setAttribute('aria-label', `Go to ${clock(s.start)}`);
+  const time = el('button', { type: 'button', className: 'time', textContent: when(s), onclick: () => seek(from(s), i) });
+  time.setAttribute('aria-label', `Go to ${when(s)}`);
   const fix = el('button', { type: 'button', className: 'btn small', textContent: 'Fix' });
-  fix.setAttribute('aria-label', `Fix the line at ${clock(s.start)}`);
+  fix.setAttribute('aria-label', `Fix the line at ${when(s)}`);
   const li = el('li', {}, time, p, fix);
   fix.onclick = () => {
     const box = el('textarea', { value: s.text, rows: 2 });
-    box.setAttribute('aria-label', `Line at ${clock(s.start)}`);
+    box.setAttribute('aria-label', `Line at ${when(s)}`);
     const save = el('button', { type: 'button', className: 'btn small', textContent: 'Save' });
     save.onclick = () => {
       const was = check(segments);
@@ -235,7 +243,7 @@ function lineRow(s, i) {
       const here = (h) => h.marks.some((m) => m.line === i);
       const now = new Set(check(segments).filter(here).map((h) => h.rule));
       // A sign the viewer just corrected must not come back from the second reading of the same moment.
-      for (const h of was) if (here(h) && !now.has(h.rule)) refused.push({ rule: h.rule, start: h.start, end: h.end });
+      for (const h of was) if (here(h) && !now.has(h.rule)) refused.push({ rule: h.rule, start: h.start, end: h.end, about: h.about });
       render();
       say(`Saved. ${$('headline').textContent}`);
       $('lines').children[i].querySelector('.small').focus();
