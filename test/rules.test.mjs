@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { check, onlyInSecond, RULES, splitLong } from '../public/rules.js';
+import { check, onlyInSecond, RULES, splitLong, tidy } from '../public/rules.js';
 
 const line = (...texts) => texts.map((text, i) => ({ start: i * 4, end: i * 4 + 4, text }));
 const ids = (...t) => [...new Set(check(line(...t)).map((h) => h.rule))].sort();
@@ -123,4 +123,21 @@ test('dots inside names and list numbers do not end a sentence', () => {
   assert.deepEqual(cut('Pay Mr. Smith today. Wire to the U.S. Bank account.'), ['Pay Mr. Smith today.', 'Wire to the U.S. Bank account.']);
   assert.deepEqual(cut('1. Pay the fee. 2. Wait for profit.'), ['1. Pay the fee.', '2. Wait for profit.']);
   assert.deepEqual(cut('You get 500. So do I. Send it now.'), ['You get 500.', 'So do I.', 'Send it now.']);
+});
+
+test('ordinary money talk found in review is not flagged', () => {
+  for (const t of ['Many Deaf people joined our free budgeting class.', 'You do not need to pay a fee.', "You don't need to pay a fee.", 'Pay $10.50 per person for dinner.']) assert.deepEqual(ids(t), [], t);
+  assert.deepEqual(ids("You don't need to worry, pay a fee."), ['payfirst']);
+  for (const t of ['Many Deaf people joined our free trading class.', 'Many Deaf people joined our free bitcoin class.', 'Many Deaf people joined our forex workshop.', 'Many Deaf people joined our budgeting class about stocks.',
+    'Thousands of Deaf people made $1,000 last week.', 'Many Deaf people use this $50 app.', 'Many Deaf people joined our meeting.', 'Hundreds of Deaf people joined our free class and earned $5,000 in a week.']) assert.ok(ids(t).includes('trustus'), t);
+  for (const t of ["Send me $500.00, and I'll release your prize.", 'Send $500, then wait.', 'Send 500.50 dollars, then wait.', 'Send 500.50, and I will release your prize.', 'Pay 500.50.', 'Send me 10.5 ETH to release your prize.']) assert.deepEqual(ids(t), ['payfirst'], t);
+  assert.equal(check(line('Pay $1,000.50 now.')).find((h) => h.rule === 'payfirst').words, 'Pay $1,000.50');
+});
+
+test('odd answers from the API are made safe', () => {
+  assert.deepEqual(tidy([{ start: '6', end: '16', text: ' Pay first. ' }]), [{ start: 6, end: 16, text: 'Pay first.' }]);
+  assert.deepEqual(tidy([{ start: 0, end: 2, text: null }, { start: 1, end: 2, text: '  ' }, null]), []);
+  assert.deepEqual(tidy([{ start: 1, end: 3, text: 'Hi.' }, { text: 'Trust me.' }]), [{ start: 1, end: 3, text: 'Hi.' }, { start: 3, end: 3, text: 'Trust me.', about: true }]);
+  assert.deepEqual(tidy(undefined), []);
+  assert.deepEqual(tidy([{ start: 10, end: 12, text: 'B.' }, { start: 2, end: 4, text: 'A.' }]).map((s) => s.text), ['A.', 'B.']);
 });

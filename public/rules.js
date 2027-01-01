@@ -54,7 +54,7 @@ export const RULES = [
     patterns: [
       /\b(?:gift ?cards?|bitcoin|crypto(?:currency)?|western union|moneygram|wire transfer|cash ?app|zelle|venmo)\b/i,
       // An amount of money: "$200", "200 dollars", "two hundred dollars", or a bare "500" that ends the phrase.
-      new RegExp(String.raw`\b(?:pay|send|deposit|wire|transfer) (?:me |us |him |her |them )?(?:a |an |the |your |only |just |first )*(?:\$ ?\d[\d,]*|\d[\d,]* ?(?:dollars?|bucks|usd)\b|\d{2,}(?=[.!?]|$| (?:to|now|today|first|by|in)\b)|(?:${NUMBER}(?: |-))+(?:dollars?|bucks)\b)(?![\d,]| (?:per|each)\b)`, 'i'),
+      new RegExp(String.raw`\b(?:pay|send|deposit|wire|transfer) (?:me |us |him |her |them )?(?:a |an |the |your |only |just |first )*(?:\$ ?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)? ?(?:dollars?|bucks|usd)\b|\d{2,}\.\d+(?! ?%| percent)|\d{2,}(?=[.!?]|$| (?:to|now|today|first|by|in)\b)|(?:${NUMBER}(?: |-))+(?:dollars?|bucks)\b)(?!\d|[.,]\d| (?:per|each)\b)`, 'i'),
       /\b(?:pay|send) (?:me |us |a |an |the |your |small |processing |activation |registration |delivery )*(?:fees?|deposit|taxes (?:first|before|to (?:get|receive|claim|release)))\b/i,
       /\b(?:dollars?|money|payment|fees?|\$ ?\d[\d,]*) (?:up front|upfront|in advance)\b/i,
       /\b(?:processing|activation|registration|release|delivery|upfront|up-front) fees?\b/i,
@@ -72,7 +72,8 @@ export const RULES = [
       /\b(?:deaf|same) (?:just )?(?:like|as) you\b/i,
       /\btrust (?:me|us)\b/i,
       /\b(?:only|just|special|exclusive(?:ly)?) (?:for )?(?:the |our )?deaf (?:people|community|friends|members)\b/i,
-      /\b(?:many|lots of|hundreds of|thousands of|all my|\d[\d,]*) (?:other )?deaf (?:people|friends|families|members) (?:(?:have|has|are|is|already|also|who|here|now) )*(?:join|invest|mak(?:e|ing) |made |earn|bought|buy|us(?:e|ing) (?:this|our) |trust)\w*/i,
+      // A named ordinary class or a party, with nothing after it, is the only exception: missing a scam is worse.
+      /\b(?:many|lots of|hundreds of|thousands of|all my|\d[\d,]*) (?:other )?deaf (?:people|friends|families|members) (?:(?:have|has|are|is|already|also|who|here|now) )*(?:join|invest|mak(?:e|ing) |made |earn|bought|buy|us(?:e|ing) (?:this|our) |trust)\w*(?!\w)(?! (?:our|the|this|a) (?:free )?(?:(?:budgeting|cooking|art|asl|english|bible|book|yoga|computer) (?:class|workshop|club)|picnic|dinner|party|game)(?:[.!?]|$))/i,
       /\b(?:everyone|everybody) (?:is|has) (?:already )?(?:joining|joined|making money|investing|invested)\b/i,
     ],
   },
@@ -140,6 +141,8 @@ function reversed(rule, text, index) {
   // Advice about a warning sign: "if someone asks you to pay a fee", "be careful with ...".
   if (/\b(?:if (?:someone|anyone|somebody|anybody|they)|be careful|watch out)\b/i.test(before)) return true;
   // "Do not tell anyone (and) send $500": the second half is an order of its own.
+  // "You do not need to pay a fee." Only right before the match: "No need to worry, send money" still counts.
+  if (/\b(?:don't|do not|doesn't|does not|won't|will not|no) need to (?:ever )?$/i.test(before)) return true;
   if (/\b(?:and|(?:tell|inform) (?:anyone|anybody|your \w+))\s+$/i.test(before) && NEW_ORDER.test(text.slice(index))) return false;
   return REVERSED.test(before);
 }
@@ -152,6 +155,21 @@ const clean = (s) => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/\s
 
 // A sentence end, but not the dot of "Mr.", "U.S." or a list number such as "1."
 const SENTENCE_END = /(?<=[.!?])(?<!(?:^|\s)(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|[A-Z](?:\.[A-Z])+)\.)(?<!(?:^|[.!?]\s+)\d+\.)\s+(?=[\p{Lu}\d"'“‘$])/u;
+
+/** What came from the API, made safe to show: no empty lines, real numbers for times, in order. */
+export function tidy(segments) {
+  let last = 0;
+  return (Array.isArray(segments) ? segments : []).flatMap((s) => {
+    const text = typeof s?.text === 'string' ? s.text.trim() : '';
+    if (!text) return [];
+    const num = (v) => (String(v ?? '').trim() ? Number(v) : NaN);
+    const known = Number.isFinite(num(s.start));
+    const start = known ? Math.max(0, num(s.start)) : last; // no time given: after the line before it
+    const end = Number.isFinite(num(s.end)) ? Math.max(start, num(s.end)) : start;
+    last = end;
+    return [{ start, end, text, ...(known ? {} : { about: true }) }];
+  }).sort((a, b) => a.start - b.start);
+}
 
 /**
  * IRIS sometimes returns one long line for many sentences, and then every sign in it gets the same time.

@@ -113,3 +113,27 @@ test('out of credit is reported, not retried', async () => {
   await assert.rejects(client('k', { fetch: f }).sign('Hi'), (e) => e.status === 402 && e.code === 'insufficient_credits');
   assert.equal(calls.length, 1);
 });
+
+test('a delete that hangs is given up, and the result still comes', async () => {
+  const { f } = fake({
+    'POST /files': [reply(201, { id: 'file_1' })],
+    'GET /files/file_1': [reply(200, { status: 'ready' })],
+    'POST /sign/translations': [reply(201, { id: 'a' })],
+    'GET /sign/translations/a': [reply(200, { status: 'completed', segments: [] })],
+  });
+  const hang = (url, opt) => (opt.method === 'DELETE' ? new Promise((_, no) => opt.signal.addEventListener('abort', () => no(opt.signal.reason))) : f(url, opt));
+  const steps = [];
+  const r = await client('s8k_pk_x', { fetch: hang, pollMs: 1, deleteMs: 20 }).translate(new Blob(['v']), { models: ['m'], onStep: (s) => steps.push(s) });
+  assert.equal(r.length, 1);
+  assert.equal(steps.at(-1), 'kept');
+});
+
+test('when both readings fail, a key problem is the one reported', async () => {
+  const { f } = fake({
+    'POST /files': [reply(201, { id: 'file_1' })],
+    'GET /files/file_1': [reply(200, { status: 'ready' })],
+    'POST /sign/translations': [reply(422, {}), reply(402, {})],
+    'DELETE /files/file_1': [reply(200, {})],
+  });
+  await assert.rejects(client('s8k_pk_x', { fetch: f, pollMs: 1 }).translate(new Blob(['v']), {}), (e) => e.status === 402);
+});

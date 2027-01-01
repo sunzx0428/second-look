@@ -18,10 +18,11 @@ links or voice. We found none that reads signing.
    The video is read twice, by `iris.5.view` and `iris.5.gaze`. If only the second reading shows a
    warning sign, the page says so and asks you to watch that moment.
 2. `public/rules.js` looks for seven kinds of warning signs. These are plain rules, so every flag
-   shows the exact words and time that caused it.
+   shows the words that caused it and the time of their line. When IRIS returns one long line, the app
+   cuts it into sentences where it can and labels the estimated times "about".
 3. The viewer can fix any line the AI read wrongly. The check runs again at once.
 4. The questions are also in ASL. We made these videos ahead with `POST /v1/sign/generations`
-   (`slg.3.md`), read each one back, and kept only takes that kept their meaning.
+   (`slg.3.md`), read each one back with IRIS, and replaced the ones that came back with another meaning.
 5. The app asks Sign-Speak to delete the upload after the check. Their documents say they may hold a
    deleted file for up to 14 days.
 
@@ -54,7 +55,7 @@ Seven invented avatar videos (`npm run eval`), 13 warning signs, on December 27,
 Neither ordinary video was flagged. Readings change between runs: in one other run of the sample, both
 readings lost "ends tonight" and we widened that rule afterwards. In four runs on December 28 `view`
 found all 5 signs each time, `gaze` 4, 4, 4 and 3, and both together all 5. This is a small test with an
-avatar, not with Deaf signers, and its wording is close to our rules, so real videos will do worse.
+avatar, not with Deaf signers, and its wording is close to our rules. We do not know how it does on real videos, and expect worse.
 
 To test the rules on wording they had not seen, another AI model wrote 28 scam lines and 28 ordinary
 lines without seeing the rules. The rules named the right warning sign in **20 of 28** scam lines and
