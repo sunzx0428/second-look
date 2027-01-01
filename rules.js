@@ -150,6 +150,28 @@ const COMPILED = new Map(RULES.map((r) => [r.id, r.patterns.map(loose)]));
 
 const clean = (s) => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/\s/g, ' ');
 
+// A sentence end, but not the dot of "Mr.", "U.S." or a list number such as "1."
+const SENTENCE_END = /(?<=[.!?])(?<!(?:^|\s)(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|[A-Z](?:\.[A-Z])+)\.)(?<!(?:^|[.!?]\s+)\d+\.)\s+(?=[\p{Lu}\d"'“‘$])/u;
+
+/**
+ * IRIS sometimes returns one long line for many sentences, and then every sign in it gets the same time.
+ * Cut such a line into sentences and share its time by the number of words. These times are estimates: about = true.
+ */
+export function splitLong(segments, maxSeconds = 6) {
+  return segments.flatMap((s) => {
+    const texts = String(s.text ?? '').split(SENTENCE_END);
+    if (!(s.end - s.start > maxSeconds) || texts.length < 2) return [s];
+    const words = texts.map((t) => t.trim().split(/\s+/).length);
+    const total = words.reduce((a, b) => a + b, 0);
+    let done = 0;
+    return texts.map((text, i) => {
+      const start = s.start + ((s.end - s.start) * done) / total;
+      done += words[i];
+      return { start, end: s.start + ((s.end - s.start) * done) / total, text, about: true };
+    });
+  });
+}
+
 /**
  * segments: [{start, end, text}] in time order.
  * Returns one hit per rule per place, each with the words and the time.
@@ -185,6 +207,7 @@ export function check(segments) {
           marks,
           start: segments[marks[0].line].start,
           end: segments[marks.at(-1).line].end,
+          ...(marks.some((m) => segments[m.line].about) ? { about: true } : {}),
         });
       }
     }
