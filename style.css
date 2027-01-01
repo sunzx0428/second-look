@@ -2,7 +2,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header,main,#status,#error{padding-inline:max(5vw,16px)}
+header,main,#status,.bad{padding-inline:max(5vw,16px)}
 header{background:var(--field);color:#fff;padding-block:28px 32px}
 .name{margin:0 0 20px;font-weight:700}
 h1{font-size:clamp(30px,5vw,48px);line-height:1.08;max-width:18ch;margin:0 0 24px;text-wrap:balance}
@@ -20,8 +20,10 @@ main :focus-visible{outline-color:light-dark(#0f5a52,#ffd84d)}
 #keyform{margin-top:20px}#keyform label{font-weight:600}#keyform div{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}#keyform p{font-size:15px;margin:0}
 #key{flex:1 1 220px;max-width:420px;min-height:48px;padding:8px 12px;border:0;border-radius:8px;font:16px ui-monospace,monospace;background:#fff;color:#0d2b28}
 #status{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding-block:16px;border-bottom:1px solid var(--line);font-weight:600}
-#error{margin:0;color:var(--bad);font-weight:600;max-width:none}
-#error:not(:empty){margin-block:20px}
+#status :focus-visible{outline-color:light-dark(#0f5a52,#ffd84d)}
+.btn:disabled{opacity:.5;cursor:default}
+.bad{margin:0;color:var(--bad);font-weight:600;max-width:none}
+.bad:not(:empty){margin-block:20px}
 main{padding-block:24px 56px;max-width:1280px;margin:auto}
 main>section{margin-top:44px}
 #note{background:light-dark(#fff3c2,#3b3617);padding:10px 14px;border-radius:8px;max-width:none}

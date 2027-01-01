@@ -1,4 +1,4 @@
-import { check, onlyInSecond, ruleById, splitLong } from './rules.js';
+import { check, onlyInSecond, ruleById, splitLong, tidy } from './rules.js';
 import { client } from './api.js';
 import { SCRIPT } from './sample.js';
 
@@ -11,10 +11,10 @@ const el = (tag, props = {}, ...kids) => {
 const LEAD = 1.5; // seconds to start early when a time is an estimate (they were up to 1.3 s off in our samples)
 const when = (x) => (x.about ? 'about ' : '') + clock(x.start);
 const from = (x) => Math.max(0, x.start - (x.about ? LEAD : 0));
-// Two estimates can be off in opposite directions, so give them room.
+// Each estimate can be off by LEAD, so give room for each one and no more.
 const sameMoment = (a, b) => {
-  const room = a.about || b.about ? 2 * LEAD : 0;
-  return a.start < b.end + room && a.end > b.start - room;
+  const room = (Number(!!a.about) + Number(!!b.about)) * LEAD;
+  return a.start === b.start || (a.start < b.end + room && a.end > b.start - room);
 };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -28,9 +28,11 @@ let waiting = null; // the chosen video, kept while a key is missing or refused
 let objectUrl = null;
 
 // ---- key: from #k=... (the judges' link) or the form. Kept for this tab only.
-const fromLink = new URLSearchParams(location.hash.slice(1)).get('k');
+const isPublic = (k) => /^s8k_pk_[!-~]+$/.test(k);
+const fromLink = new URLSearchParams(location.hash.slice(1)).get('k')?.trim();
 if (fromLink) {
-  saveKey(fromLink);
+  if (isPublic(fromLink)) saveKey(fromLink);
+  else { saveKey(''); fail('The key in this link is not a publishable key. You can still see the sample.'); }
   history.replaceState(null, '', location.pathname + location.search);
 }
 function getKey() { try { return sessionStorage.getItem('key') || ''; } catch { return getKey.mem || ''; } }
@@ -39,7 +41,7 @@ function saveKey(k) { getKey.mem = k; try { sessionStorage.setItem('key', k); } 
 $('keyform').addEventListener('submit', (e) => {
   e.preventDefault();
   const k = $('key').value.trim();
-  if (!k.startsWith('s8k_pk_')) return fail('Use a publishable key. It starts with s8k_pk_. Never paste a secret key into a web page.');
+  if (!isPublic(k)) return fail('Use a publishable key. It starts with s8k_pk_. Never paste a secret key into a web page.');
   saveKey(k);
   $('key').value = '';
   $('keyform').hidden = true;
@@ -60,36 +62,36 @@ $('file').addEventListener('change', () => {
   if (!getKey()) { $('keyform').hidden = false; $('key').focus(); return; }
   run(file);
 });
-$('cancel').addEventListener('click', () => job?.abort());
+$('cancel').addEventListener('click', () => { job?.abort(); busy(''); });
 $('sample').addEventListener('click', loadSample);
 
 function fail(text) { $('error').textContent = text; }
 function say(text) { $('say').textContent = text; } // for screen readers; always in the page, or changes are not read out
 function busy(text) { $('statustext').textContent = text; $('status').hidden = !text; say(text); }
 
-const KEPT = 'We could not delete your video from Sign-Speak. It is removed there 30 days after upload.';
+const KEPT = (name) => `We could not delete your video "${name}" from Sign-Speak. It is removed there 30 days after upload.`;
 const STEPS = { upload: 'Sending your video…', read: 'Reading the signing. A short video takes about a minute…' };
 
 async function run(file) {
   job?.abort();
   const mine = (job = new AbortController());
-  let kept = false;
   fail('');
+  $('kept').textContent = '';
   $('video').pause();
   $('result').hidden = true;
   try {
-    const r = await client(getKey()).translate(file, { signal: mine.signal, onStep: (s) => { if (s === 'kept') kept = true; else if (mine === job) busy(STEPS[s]); } });
+    const r = await client(getKey()).translate(file, { signal: mine.signal, onStep: (s) => { if (s === 'kept') $('kept').textContent = KEPT(file.name); else if (mine === job && !mine.signal.aborted) busy(STEPS[s]); } });
     if (mine !== job || mine.signal.aborted) return;
-    const [a, b] = r.filter((x) => x.segments?.length);
+    const [a, b] = r.map((x) => tidy(x.segments)).filter((s) => s.length);
     if (!a) throw new Error('No signing was found in this video. Try one where the hands and face are easy to see.');
     waiting = null;
     busy('');
-    show({ segments: a.segments, other: b?.segments, src: file, note: kept ? KEPT : '' });
+    show({ segments: a, other: b, src: file, note: '' });
   } catch (e) {
     if (mine !== job) return;
-    if (mine.signal.aborted) return fail(kept ? KEPT : '');
-    fail(explain(e) + (kept ? ` ${KEPT}` : ''));
-    if (e.status === 401 || e.status === 403) { saveKey(''); $('keyform').hidden = false; $('key').focus(); }
+    if (mine.signal.aborted) return;
+    fail(explain(e));
+    if ([401, 402, 403].includes(e.status) || e.code === 'quota_exceeded') { saveKey(''); $('keyform').hidden = false; $('key').focus(); }
   } finally {
     if (mine === job) { job = null; busy(''); }
   }
@@ -97,7 +99,7 @@ async function run(file) {
 
 function explain(e) {
   if (e.status === 401 || e.status === 403) return 'This key does not work. Paste another publishable key.';
-  if (e.status === 402 || e.code === 'quota_exceeded') return 'This key has no credit left. You can still see the sample.';
+  if (e.status === 402 || e.code === 'quota_exceeded') return 'This key has no credit left. Paste another publishable key, or see the sample.';
   if (e.status === 413) return 'This video is too large. Try a shorter one.';
   if (e instanceof TypeError) return 'Could not reach Sign-Speak. Check your connection and try again.';
   return e.message;
@@ -126,13 +128,14 @@ function show({ segments: s, other = [], src, note }) {
   v.pause();
   v.hidden = !src;
   if (src) v.src = objectUrl || src; else { v.removeAttribute('src'); v.load(); }
+  $('how').textContent = (!src ? '' : second.length ? 'AI reads the video twice and can still be wrong. ' : 'Only one AI reading worked this time, and it can be wrong. ') + 'You know ASL best: fix any line, and the check runs again.';
   $('note').textContent = note;
   $('note').hidden = !note;
   $('result').hidden = false;
   $('asks').replaceChildren();
   render();
   $('headline').focus({ preventScroll: true });
-  $('result').scrollIntoView({ behavior: motion() });
+  ($('kept').textContent ? $('kept') : $('result')).scrollIntoView({ behavior: motion() });
 }
 
 const motion = () => (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth');
@@ -176,7 +179,7 @@ function render() {
   $('found').replaceChildren(...kinds.map((id) => {
     const r = ruleById(id);
     const other = hits.find((h) => h.rule === id).other;
-    const no = el('button', { type: 'button', className: 'btn small', textContent: 'This was not signed', onclick: () => { refused.push({ rule: id, start: -Infinity, end: Infinity }); render(); $('headline').focus(); } });
+    const no = el('button', { type: 'button', className: 'btn small no', textContent: hits.filter((h) => h.rule === id).length > 1 ? 'None of these were signed' : 'This was not signed', onclick: () => { refused.push({ rule: id, start: -Infinity, end: Infinity }); render(); $('headline').focus(); } });
     return el('li', {},
       el('h3', { textContent: r.title }),
       el('p', { textContent: r.why }),
@@ -194,12 +197,15 @@ function render() {
 function drawTrack() {
   const length = $('video').duration; // NaN until the video is loaded
   const total = Math.max(Number.isFinite(length) ? length : 0, ...segments.map((s) => s.end), ...hits.map((h) => h.end), 1);
+  $('track').hidden = !hits.length;
+  const least = (14 / ($('track').clientWidth || 300)) * total; // seconds under the smallest button
   // Signs in the same moment go in rows, so none hides another.
   const rows = [];
   const placed = [...hits].sort((x, y) => x.start - y.start).map((h) => {
-    let row = rows.findIndex((end) => end <= h.start);
+    const left = Math.min(h.start, total - least);
+    let row = rows.findIndex((end) => end <= left);
     if (row < 0) row = rows.length;
-    rows[row] = h.end;
+    rows[row] = Math.max(h.end, left + least);
     return [h, row];
   });
   $('track').style.height = `${Math.max(52, rows.length * 28)}px`;
@@ -213,9 +219,9 @@ function drawTrack() {
     b.style.height = `${100 / rows.length}%`;
     return b;
   }));
-  $('track').hidden = !hits.length;
 }
 $('video').addEventListener('loadedmetadata', drawTrack);
+addEventListener('resize', drawTrack);
 
 function lineRow(s, i) {
   const spans = hits.flatMap((h) => h.marks.filter((m) => m.line === i)).sort((a, b) => a.from - b.from);
@@ -229,13 +235,13 @@ function lineRow(s, i) {
   }
   p.append(s.text.slice(at));
   const time = el('button', { type: 'button', className: 'time', textContent: when(s), onclick: () => seek(from(s), i) });
-  time.setAttribute('aria-label', `Go to ${when(s)}`);
+  time.setAttribute('aria-label', `Line ${i + 1}, go to ${when(s)}`);
   const fix = el('button', { type: 'button', className: 'btn small', textContent: 'Fix' });
-  fix.setAttribute('aria-label', `Fix the line at ${when(s)}`);
+  fix.setAttribute('aria-label', `Fix line ${i + 1}, at ${when(s)}`);
   const li = el('li', {}, time, p, fix);
   fix.onclick = () => {
     const box = el('textarea', { value: s.text, rows: 2 });
-    box.setAttribute('aria-label', `Line at ${when(s)}`);
+    box.setAttribute('aria-label', `Line ${i + 1}, at ${when(s)}`);
     const save = el('button', { type: 'button', className: 'btn small', textContent: 'Save' });
     save.onclick = () => {
       const was = check(segments);
@@ -249,6 +255,8 @@ function lineRow(s, i) {
       $('lines').children[i].querySelector('.small').focus();
     };
     p.replaceWith(box);
+    // One edit at a time: drawing the page again would throw away another open edit.
+    for (const b of document.querySelectorAll('#lines .small, #found .no')) b.disabled = true;
     fix.replaceWith(save);
     box.focus();
   };

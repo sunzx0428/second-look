@@ -26,7 +26,8 @@
 
 <p id="say" class="sr" role="status"></p>
 <div id="status" hidden><span id="statustext"></span><button class="btn" id="cancel" type="button">Stop</button></div>
-<p id="error" role="alert"></p>
+<p id="error" class="bad" role="alert"></p>
+<p id="kept" class="bad" role="alert"></p>
 
 <main id="result" hidden>
   <p id="note"></p>
@@ -44,7 +45,7 @@
 
   <section>
     <h2>What the video says</h2>
-    <p>AI reads the video twice and can still be wrong. You know ASL best: fix any line, and the check runs again.</p>
+    <p id="how"></p>
     <ol id="lines"></ol>
   </section>
 

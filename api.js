@@ -16,7 +16,7 @@ export class ApiError extends Error {
   }
 }
 
-export function client(key, { fetch: f = globalThis.fetch.bind(globalThis), pollMs = 2000, maxWaitMs = 300000 } = {}) {
+export function client(key, { fetch: f = globalThis.fetch.bind(globalThis), pollMs = 2000, maxWaitMs = 300000, deleteMs = 15000 } = {}) {
   async function call(method, path, { json, form, signal, headers = {} } = {}) {
     for (let attempt = 0; ; attempt++) {
       const res = await f(BASE + path, {
@@ -78,11 +78,16 @@ export function client(key, { fetch: f = globalThis.fetch.bind(globalThis), poll
         }));
         if (signal?.aborted) throw signal.reason;
         const good = all.filter((r) => r.status === 'fulfilled').map((r) => r.value);
-        if (!good.length) throw all[0].reason;
+        // A key problem comes first: the viewer can do something about it.
+        if (!good.length) throw (all.find((r) => [401, 402, 403].includes(r.reason?.status)) || all[0]).reason;
         return good;
       } finally {
         globalThis.removeEventListener?.('pagehide', leave);
-        await call('DELETE', `/files/${up.id}`).catch((e) => { if (e.status !== 404) onStep('kept'); });
+        // Its own time limit: a delete that hangs must not hold back the result or the Stop button.
+        const limit = new AbortController();
+        const timer = setTimeout(() => limit.abort(new Error('The delete took too long.')), deleteMs);
+        await call('DELETE', `/files/${up.id}`, { signal: limit.signal }).catch((e) => { if (e?.status !== 404) onStep('kept'); });
+        clearTimeout(timer);
       }
     },
     /** English in, signing avatar video out. */
